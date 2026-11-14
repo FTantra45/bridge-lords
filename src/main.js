@@ -10,7 +10,8 @@ import { Hud } from './hud.js';
 import { LEVELS, WEAPONS } from './levels.js';
 import { autopilotX } from './autopilot.js';
 
-const SPEED = 5;
+const SPEED = 6;
+const STREAM_AHEAD = 60;
 const MAX_SHOTS_PER_SEC = 60;
 const X_LIMIT = ROAD_HALF - 1.2;
 const SAVE_KEY = 'bridgelords.level';
@@ -40,6 +41,8 @@ function loadLevel(n) {
   state.weapon = 0;
   state.targetX = 0;
   state.fireAcc = 0;
+  state.stream = def.stream;
+  state.nextSpawn = 7; // first horde after the opening barrels
   hud.setLevel(n);
   hud.setWeapon(WEAPONS[0].name);
   hud.setProgress(0);
@@ -105,9 +108,21 @@ function end(won) {
   }
 }
 
+// Endless trickle of red hordes running at the player; hordes grow as the level goes on.
+function stream(dt) {
+  const s = state.stream;
+  state.nextSpawn -= dt;
+  if (state.nextSpawn > 0 || -squad.z > state.length - STREAM_AHEAD - 10) return;
+  state.nextSpawn = s.every * (0.8 + Math.random() * 0.4);
+  const f = -squad.z / state.length;
+  const size = Math.round(s.size[0] + (s.size[1] - s.size[0]) * f);
+  enemies.spawn((Math.random() * 2 - 1) * 2.5, squad.z - STREAM_AHEAD, size, s.hp || 1);
+}
+
+// The squad never stops: the bridge, barrels and enemies flow down the screen toward it.
 function step(dt, t) {
-  const halted = enemies.blocking(squad);
-  if (!halted) squad.z -= SPEED * dt;
+  squad.z -= SPEED * dt;
+  stream(dt);
   if (AUTO) state.targetX = autopilotX(squad, barrels, enemies);
   squad.x += (state.targetX - squad.x) * Math.min(1, dt * 12);
   fire(dt);
@@ -128,14 +143,13 @@ function step(dt, t) {
   hud.setProgress(-squad.z / state.length);
   if (squad.count <= 0) end(false);
   else if (squad.z <= -state.length) end(true);
-  return !halted;
+  return true;
 }
 
-function follow(dt) {
-  const k = Math.min(1, dt * 5);
-  const want = new THREE.Vector3(squad.x * 0.35, 13 + squad.radius * 0.6, squad.z + 11 + squad.radius * 0.8);
-  camera.position.lerp(want, k);
-  camera.lookAt(squad.x * 0.25, 0, camera.position.z - 23);
+function follow() {
+  // Camera locked to the squad's z, fixed x: the army stays put on screen, only sliding left/right.
+  camera.position.set(0, 14, squad.z + 12);
+  camera.lookAt(0, 0, squad.z - 11);
   sun.position.set(squad.x + 6, 22, squad.z + 6);
   sun.target.position.set(squad.x, 0, squad.z - 10);
 }
@@ -175,7 +189,7 @@ function frame() {
   squad.update(dt, t, moving);
   barrels.update(dt);
   chunks.update(dt);
-  follow(state.phase === 'menu' ? 1 : dt);
+  follow();
   labels();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);

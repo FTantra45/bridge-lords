@@ -1,9 +1,10 @@
-// Red enemy hordes: they wait, then march at the player and trade 1:1 on contact.
+// Red enemy hordes: they run down the bridge at the player and trade 1:1 on contact.
 import * as THREE from 'three';
 
 const MAX = 700;
 const SPACING = 0.55;
-const WAKE_DISTANCE = 32;
+const WAKE_DISTANCE = 30;
+const RUN_SPEED = 1.5;
 const dummy = new THREE.Object3D();
 const RED = new THREE.Color(0xe0323c);
 const ARMORED = new THREE.Color(0x8e1b2a);
@@ -22,22 +23,18 @@ export class Enemies {
   load(items) {
     this.units = [];
     this.groups = [];
-    for (const it of items) {
-      if (it.type !== 'army') continue;
-      const g = { x: it.x, z: it.z, active: false, alive: it.count };
-      this.groups.push(g);
-      for (let i = 0; i < it.count; i++) {
-        const r = SPACING * Math.sqrt(i), a = i * 2.39996;
-        const ox = Math.cos(a) * r, oz = Math.sin(a) * r;
-        this.units.push({ g, ox, oz, x: it.x + ox, z: it.z + oz, hp: it.hp, maxHp: it.hp, alive: true });
-      }
-    }
+    for (const it of items) if (it.type === 'army') this.spawn(it.x, it.z, it.count, it.hp, false);
   }
 
-  // True while live enemies are close in front: the squad stops to fight.
-  blocking(squad) {
-    const reach = squad.radius + 4;
-    return this.units.some((u) => u.alive && squad.z - u.z < reach && squad.z - u.z > -2);
+  // Adds a horde at (x, z). Streamed hordes start running at once; placed ones wake when the squad nears.
+  spawn(x, z, count, hp = 1, active = true) {
+    const g = { x, z, active, alive: count };
+    this.groups.push(g);
+    for (let i = 0; i < count; i++) {
+      const r = SPACING * Math.sqrt(i), a = i * 2.39996;
+      const ox = Math.cos(a) * r, oz = Math.sin(a) * r;
+      this.units.push({ g, ox, oz, x: x + ox, z: z + oz, hp, maxHp: hp, alive: true });
+    }
   }
 
   // Returns the first live soldier crossed by a bullet travelling from z0 to z1 (z1 < z0).
@@ -49,6 +46,7 @@ export class Enemies {
   }
 
   kill(u) {
+    if (!u.alive) return;
     u.alive = false;
     u.g.alive--;
   }
@@ -56,11 +54,10 @@ export class Enemies {
   // onContact(unit) is called for each enemy that reaches the squad.
   update(dt, t, squad, onContact) {
     for (const g of this.groups) {
-      if (!g.alive) continue;
-      if (!g.active && g.z - squad.z > -WAKE_DISTANCE) g.active = true;
+      if (!g.active && squad.z - g.z < WAKE_DISTANCE) g.active = true;
       if (g.active) {
-        g.z += 3 * dt;
-        g.x += (squad.x - g.x) * Math.min(1, dt * 1.2);
+        g.z += RUN_SPEED * dt;
+        g.x += (squad.x - g.x) * Math.min(1, dt * 0.8);
       }
     }
     const r = squad.radius;
@@ -68,9 +65,10 @@ export class Enemies {
     for (const u of this.units) {
       if (!u.alive) continue;
       const dx = squad.x - u.x, dz = squad.z - u.z;
-      const d = Math.hypot(dx, dz);
+      const d = Math.hypot(dx, dz) || 0.001;
+      if (dz < -4) { this.kill(u); continue; } // slipped past the army, off screen
       if (u.g.active && d < r + 3.5) {
-        const step = Math.min(d, 6 * dt);
+        const step = Math.min(d, 5 * dt);
         u.x += (dx / d) * step;
         u.z += (dz / d) * step;
       } else {
@@ -89,6 +87,8 @@ export class Enemies {
       this.mesh.setColorAt(n, u.maxHp > 1 ? ARMORED : RED);
       n++;
     }
+    this.units = this.units.filter((u) => u.alive);
+    this.groups = this.groups.filter((g) => g.alive > 0);
     this.mesh.count = n;
     this.mesh.instanceMatrix.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
@@ -96,13 +96,12 @@ export class Enemies {
 
   // Centre and size of each living horde, for the red count labels.
   labels() {
-    const out = [];
-    for (const g of this.groups) {
-      if (!g.alive) continue;
-      let sx = 0, sz = 0, minZ = Infinity;
-      for (const u of this.units) if (u.alive && u.g === g) { sx += u.x; sz += u.z; minZ = Math.min(minZ, u.z); }
-      out.push({ x: sx / g.alive, z: minZ, count: g.alive });
+    const acc = new Map();
+    for (const u of this.units) {
+      let a = acc.get(u.g);
+      if (!a) acc.set(u.g, (a = { sx: 0, minZ: Infinity, count: 0 }));
+      a.sx += u.x; a.minZ = Math.min(a.minZ, u.z); a.count++;
     }
-    return out;
+    return [...acc.values()].map((a) => ({ x: a.sx / a.count, z: a.minZ, count: a.count }));
   }
 }

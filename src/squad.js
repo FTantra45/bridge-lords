@@ -19,7 +19,7 @@ export class Squad {
   reset() {
     this.x = 0;
     this.z = 0;
-    this.count = 1;
+    this.count = 5;
     this.slots = [];
   }
 

@@ -1,7 +1,7 @@
-// Weapons and the 5 level layouts. Edit here to rebalance the game.
+// Weapons and the 5 level layouts (stream = endless red hordes: seconds between, size from start to end). Edit here to rebalance the game.
 
 export const WEAPONS = [
-  { name: 'Sling', dmg: 1, rate: 1.2, color: 0xb8c0c8 },
+  { name: 'Sling', dmg: 1, rate: 1.5, color: 0xb8c0c8 },
   { name: 'Bow', dmg: 2, rate: 1.4, color: 0xffd34d },
   { name: 'Crossbow', dmg: 3, rate: 1.7, color: 0xffa020 },
   { name: 'Gold Crossbow', dmg: 5, rate: 2.0, color: 0xfff08a },
@@ -23,7 +23,7 @@ const col = (z, side, specs) => ({ type: 'col', z, x: side === 'L' ? -3.5 : 3.5,
 const army = (z, x, count, hp = 1) => ({ type: 'army', z, x, count, hp });
 
 export const LEVELS = [
-  { length: 170, items: [
+  { length: 170, stream: { every: 3.5, size: [1, 4] }, items: [
     col(-30, 'R', ['2:+2', '4:+3', '8:+4']),
     col(-30, 'L', ['3:bow', '6:+3']),
     army(-75, 0, 6),
@@ -31,7 +31,7 @@ export const LEVELS = [
     col(-105, 'R', ['5:+3', '8:x2']),
     army(-145, 0, 18),
   ] },
-  { length: 200, items: [
+  { length: 200, stream: { every: 3, size: [2, 6] }, items: [
     col(-30, 'L', ['3:+3', '6:+3', '10:bow']),
     col(-30, 'R', ['4:+2', '8:+5']),
     army(-70, -1.5, 10),
@@ -40,7 +40,7 @@ export const LEVELS = [
     army(-140, 1, 25),
     army(-175, 0, 30),
   ] },
-  { length: 220, items: [
+  { length: 220, stream: { every: 2.8, size: [2, 8] }, items: [
     col(-30, 'R', ['3:+3', '6:+4', '12:bow']),
     col(-30, 'L', ['5:+3', '10:+5']),
     army(-65, 0, 15),
@@ -51,7 +51,7 @@ export const LEVELS = [
     col(-160, 'L', ['15:+10', '25:x2']),
     army(-195, 0, 45),
   ] },
-  { length: 240, items: [
+  { length: 240, stream: { every: 2.6, size: [3, 10] }, items: [
     col(-30, 'L', ['4:+4', '8:bow', '14:+6']),
     col(-30, 'R', ['3:+2', '6:+3', '9:+4']),
     army(-62, 1, 12),
@@ -63,7 +63,7 @@ export const LEVELS = [
     col(-180, 'R', ['20:+12', '35:cannon']),
     army(-215, 0, 70),
   ] },
-  { length: 270, items: [
+  { length: 270, stream: { every: 2.4, size: [3, 12] }, items: [
     col(-30, 'R', ['3:+3', '6:+4', '11:bow']),
     col(-30, 'L', ['3:+3', '7:x2']),
     army(-65, 0, 14),

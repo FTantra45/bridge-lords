@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d3a5f">
+<title>Bridge Lords</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="game"></div>
+<div id="labels"></div>
+<div id="hud">
+  <div id="level">Level 1</div>
+  <div id="progress"><div id="progress-fill"></div></div>
+  <div id="weapon">Sling</div>
+</div>
+<div id="hint">
+  <div id="hint-arrow"></div>
+  <p>Drag left and right</p>
+</div>
+<div id="overlay">
+  <h1 id="ov-title">Bridge Lords</h1>
+  <p id="ov-text">Shoot the barrels to grow your army and grab better weapons. Then crush the red horde.</p>
+  <button id="ov-btn">Play</button>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

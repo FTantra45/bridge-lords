@@ -1,7 +1,7 @@
 // Test bot for ?auto=1: steers toward the nearest barrel tower ahead, else the middle.
 // Used to check that every level can be beaten; players never see it.
 
-export function autopilotX(squad, barrels, enemies) {
+export function autopilotX(squad, barrels) {
   let best = null;
   for (const c of barrels.cols) {
     const ahead = squad.z - c.z;

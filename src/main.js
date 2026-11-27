@@ -14,7 +14,7 @@ const SPEED = 6;
 const STREAM_AHEAD = 60;
 const MAX_SHOTS_PER_SEC = 60;
 const X_LIMIT = ROAD_HALF - 1.2;
-const SAVE_KEY = 'bridgelords.level';
+const SAVE_KEY = 'bridgelords.level'; // tests/playtest.py writes it to pick the level
 const AUTO = new URLSearchParams(location.search).has('auto');
 
 const { renderer, scene, camera, sun } = createScene(document.getElementById('game'));
@@ -26,23 +26,21 @@ const bullets = new Bullets(scene);
 const chunks = new Chunks(scene);
 const hud = new Hud(camera);
 
-const state = { phase: 'menu', level: +(localStorage.getItem(SAVE_KEY) || 1), weapon: 0, fireAcc: 0, targetX: 0, world: null, length: 100, dragged: false };
+const state = { phase: 'menu', level: +(localStorage.getItem(SAVE_KEY) || 1), world: null, dragged: false };
 
 function loadLevel(n) {
   const def = LEVELS[(n - 1) % LEVELS.length];
   if (state.world) destroyWorld(scene, state.world);
   state.world = buildWorld(scene, def);
-  state.length = def.length;
   squad.reset();
   enemies.load(def.items);
   barrels.load(def.items);
   bullets.clear();
   chunks.clear();
-  state.weapon = 0;
-  state.targetX = 0;
-  state.fireAcc = 0;
-  state.stream = def.stream;
-  state.nextSpawn = 7; // first horde after the opening barrels
+  Object.assign(state, {
+    length: def.length, stream: def.stream, weapon: 0, targetX: 0, fireAcc: 0,
+    nextSpawn: 7, // first horde after the opening barrels
+  });
   hud.setLevel(n);
   hud.setWeapon(WEAPONS[0].name);
   hud.setProgress(0);
@@ -98,7 +96,7 @@ function end(won) {
     const next = state.level + 1;
     const loop = state.level % LEVELS.length === 0;
     localStorage.setItem(SAVE_KEY, String(next));
-    hud.menu('Victory!', `${squad.count} soldiers made it across.${loop ? ' All 5 bridges cleared!' : ''}`, 'Next level', () => {
+    hud.menu('Victory!', `${squad.count} soldiers made it across.${loop ? ` All ${LEVELS.length} bridges cleared!` : ''}`, 'Next level', () => {
       state.level = next; loadLevel(next); start();
     });
   } else {
@@ -116,14 +114,14 @@ function stream(dt) {
   state.nextSpawn = s.every * (0.8 + Math.random() * 0.4);
   const f = -squad.z / state.length;
   const size = Math.round(s.size[0] + (s.size[1] - s.size[0]) * f);
-  enemies.spawn((Math.random() * 2 - 1) * 2.5, squad.z - STREAM_AHEAD, size, s.hp || 1);
+  enemies.spawn((Math.random() * 2 - 1) * 2.5, squad.z - STREAM_AHEAD, size);
 }
 
 // The squad never stops: the bridge, barrels and enemies flow down the screen toward it.
 function step(dt, t) {
   squad.z -= SPEED * dt;
   stream(dt);
-  if (AUTO) state.targetX = autopilotX(squad, barrels, enemies);
+  if (AUTO) state.targetX = autopilotX(squad, barrels);
   squad.x += (state.targetX - squad.x) * Math.min(1, dt * 12);
   fire(dt);
   bullets.update(dt, onBulletHit);
@@ -143,7 +141,6 @@ function step(dt, t) {
   hud.setProgress(-squad.z / state.length);
   if (squad.count <= 0) end(false);
   else if (squad.z <= -state.length) end(true);
-  return true;
 }
 
 function follow() {
@@ -161,13 +158,17 @@ function labels() {
   hud.counts(items);
 }
 
+function steer(x) {
+  state.targetX = THREE.MathUtils.clamp(x, -X_LIMIT, X_LIMIT);
+}
+
 // Drag anywhere to steer; arrow keys / A-D on desktop.
 let drag = null;
 const keys = new Set();
 window.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, target: state.targetX }; });
 window.addEventListener('pointermove', (e) => {
   if (!drag || state.phase !== 'play') return;
-  state.targetX = THREE.MathUtils.clamp(drag.target + (e.clientX - drag.x) / window.innerWidth * 13, -X_LIMIT, X_LIMIT);
+  steer(drag.target + (e.clientX - drag.x) / window.innerWidth * 13);
   if (!state.dragged && Math.abs(e.clientX - drag.x) > 20) { state.dragged = true; hud.hint(false); }
 });
 window.addEventListener('pointerup', () => { drag = null; });
@@ -176,17 +177,18 @@ window.addEventListener('keyup', (e) => keys.delete(e.key));
 
 const clock = new THREE.Clock();
 function frame() {
+  // Headless test browsers draw only a few frames a second; a longer step keeps ?auto=1 runs short.
   const dt = Math.min(clock.getDelta(), AUTO ? 1 / 8 : 1 / 30);
   const t = clock.elapsedTime;
-  let moving = false;
-  if (state.phase === 'play') {
+  const playing = state.phase === 'play';
+  if (playing) {
     const dir = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0);
-    if (dir) state.targetX = THREE.MathUtils.clamp(state.targetX + dir * 9 * dt, -X_LIMIT, X_LIMIT);
-    moving = step(dt, t);
+    if (dir) steer(state.targetX + dir * 9 * dt);
+    step(dt, t);
   } else {
     enemies.update(0, t, squad, () => {});
   }
-  squad.update(dt, t, moving);
+  squad.update(dt, t, playing);
   barrels.update(dt);
   chunks.update(dt);
   follow();
@@ -198,5 +200,5 @@ function frame() {
 loadLevel(state.level);
 if (AUTO) { document.getElementById('overlay').classList.add('hidden'); start(); }
 else hud.menu('Bridge Lords', 'Drag to steer. Shoot barrels to grow your army and grab better weapons, then crush the red horde.', 'Play', start);
-window.__game = { state, squad, enemies, barrels };
+window.__game = { state, squad, enemies, barrels }; // read by tests/playtest.py and tests/modules_test.py
 frame();

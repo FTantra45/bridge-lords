@@ -1,5 +1,6 @@
 // Bullets (pooled InstancedMesh) and wood/blood chunk particles.
 import * as THREE from 'three';
+import { instancedMesh, showInstances } from './instances.js';
 
 const MAX_BULLETS = 260;
 const BULLET_SPEED = 30;
@@ -9,12 +10,8 @@ const dummy = new THREE.Object3D();
 
 export class Bullets {
   constructor(scene) {
-    this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.09, 0.55), new THREE.MeshBasicMaterial(), MAX_BULLETS);
-    this.mesh.frustumCulled = false;
-    this.mesh.count = 0;
+    this.mesh = instancedMesh(scene, new THREE.BoxGeometry(0.09, 0.09, 0.55), new THREE.MeshBasicMaterial(), MAX_BULLETS);
     this.color = new THREE.Color();
-    for (let i = 0; i < MAX_BULLETS; i++) this.mesh.setColorAt(i, this.color);
-    scene.add(this.mesh);
     this.list = [];
   }
 
@@ -43,20 +40,14 @@ export class Bullets {
       n++;
     }
     this.list = keep;
-    this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.mesh.instanceColor.needsUpdate = true;
+    showInstances(this.mesh, n);
   }
 }
 
 export class Chunks {
   constructor(scene) {
-    this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshLambertMaterial(), MAX_CHUNKS);
-    this.mesh.frustumCulled = false;
-    this.mesh.count = 0;
+    this.mesh = instancedMesh(scene, new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshLambertMaterial(), MAX_CHUNKS);
     this.color = new THREE.Color();
-    for (let i = 0; i < MAX_CHUNKS; i++) this.mesh.setColorAt(i, this.color);
-    scene.add(this.mesh);
     this.list = [];
   }
 
@@ -91,8 +82,6 @@ export class Chunks {
     }
     dummy.scale.setScalar(1);
     this.list = keep;
-    this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.mesh.instanceColor.needsUpdate = true;
+    showInstances(this.mesh, n);
   }
 }

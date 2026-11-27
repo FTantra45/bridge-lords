@@ -1,5 +1,6 @@
 // The player's blue army: position, size and the formation drawn with one InstancedMesh.
 import * as THREE from 'three';
+import { instancedMesh, showInstances } from './instances.js';
 
 const MAX_DRAWN = 300;
 const SPACING = 0.44;
@@ -7,12 +8,7 @@ const dummy = new THREE.Object3D();
 
 export class Squad {
   constructor(scene, geometry) {
-    this.mesh = new THREE.InstancedMesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true }), MAX_DRAWN);
-    const blue = new THREE.Color(0x2f9bff);
-    for (let i = 0; i < MAX_DRAWN; i++) this.mesh.setColorAt(i, blue);
-    this.mesh.castShadow = true;
-    this.mesh.frustumCulled = false;
-    scene.add(this.mesh);
+    this.mesh = instancedMesh(scene, geometry, new THREE.MeshLambertMaterial({ vertexColors: true }), MAX_DRAWN, { color: 0x2f9bff, shadow: true });
     this.reset();
   }
 
@@ -51,7 +47,6 @@ export class Squad {
       dummy.updateMatrix();
       this.mesh.setMatrixAt(i, dummy.matrix);
     }
-    this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
+    showInstances(this.mesh, n);
   }
 }

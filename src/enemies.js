@@ -1,5 +1,6 @@
 // Red enemy hordes: they run down the bridge at the player and trade 1:1 on contact.
 import * as THREE from 'three';
+import { instancedMesh, showInstances } from './instances.js';
 
 const MAX = 700;
 const SPACING = 0.55;
@@ -11,11 +12,7 @@ const ARMORED = new THREE.Color(0x8e1b2a);
 
 export class Enemies {
   constructor(scene, geometry) {
-    this.mesh = new THREE.InstancedMesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true }), MAX);
-    this.mesh.castShadow = true;
-    this.mesh.frustumCulled = false;
-    this.mesh.count = 0;
-    scene.add(this.mesh);
+    this.mesh = instancedMesh(scene, geometry, new THREE.MeshLambertMaterial({ vertexColors: true }), MAX, { shadow: true });
     this.units = [];
     this.groups = [];
   }
@@ -89,9 +86,7 @@ export class Enemies {
     }
     this.units = this.units.filter((u) => u.alive);
     this.groups = this.groups.filter((g) => g.alive > 0);
-    this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    showInstances(this.mesh, n);
   }
 
   // Centre and size of each living horde, for the red count labels.

@@ -4,7 +4,6 @@
 export function autopilotX(squad, barrels, enemies) {
   let best = null;
   for (const c of barrels.cols) {
-    if (!c.stack.length) continue;
     const ahead = squad.z - c.z;
     if (ahead < 2 || ahead > 28) continue;
     const reward = c.stack.reduce((s, b) => s + (b.kind === 'weapon' ? 12 : b.kind === 'mul' ? squad.count : b.n), 0);

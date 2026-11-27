@@ -1,6 +1,7 @@
 // Barrel towers: shoot the bottom barrel to break it and win its reward; run into one and you lose soldiers.
+// A tower leaves `cols` the moment its last barrel goes, so every tower in `cols` has a bottom barrel.
 import * as THREE from 'three';
-import { barrelGeometry, makeLabel } from './models.js';
+import { barrelGeometry, makeLabel, disposeLabel } from './models.js';
 
 const GAP = 1.3;
 const BASE_Y = 0.62;
@@ -15,8 +16,7 @@ export class Barrels {
   }
 
   clear() {
-    for (const c of this.cols) this.removeCol(c);
-    this.cols = [];
+    for (const c of [...this.cols]) this.removeCol(c);
   }
 
   load(items) {
@@ -50,19 +50,17 @@ export class Barrels {
       b.mesh.position.y = b.y;
       b.tag.position.set(c.x + inward, b.y + 0.35, c.z + 0.3);
     });
-    if (c.stack.length) {
-      c.hpLabel.position.set(c.x, c.stack[0].y, c.z + 0.75);
-    }
+    c.hpLabel.position.set(c.x, c.stack[0].y, c.z + 0.75);
   }
 
   update(dt) {
     const k = Math.min(1, dt * 10);
-    for (const c of this.cols) if (c.stack.length) this.place(c, k);
+    for (const c of this.cols) this.place(c, k);
   }
 
   hitTest(x, z0, z1) {
     for (const c of this.cols) {
-      if (c.stack.length && Math.abs(c.x - x) < 0.75 && c.z > z1 - 0.6 && c.z < z0 + 0.6) return c;
+      if (Math.abs(c.x - x) < 0.75 && c.z > z1 - 0.6 && c.z < z0 + 0.6) return c;
     }
     return null;
   }
@@ -73,18 +71,15 @@ export class Barrels {
     b.hp -= dmg;
     if (b.hp > 0) { c.hpLabel.userData.draw(String(Math.ceil(b.hp))); return null; }
     c.stack.shift();
-    this.group.remove(b.mesh, b.tag);
-    b.tag.material.map.dispose();
-    b.tag.material.dispose();
+    this.dropBarrel(b);
     if (c.stack.length) c.hpLabel.userData.draw(String(Math.ceil(c.stack[0].hp)));
-    else { this.group.remove(c.hpLabel); }
+    else this.removeCol(c);
     return { ...b, x: c.x, y: b.y, z: c.z };
   }
 
   // A column the squad is running into right now, or null.
   crashCheck(squad) {
     for (const c of this.cols) {
-      if (!c.stack.length) continue;
       const dz = squad.z - c.z;
       if (dz < squad.radius * 0.7 + 0.7 && dz > -1.2 && Math.abs(squad.x - c.x) < squad.radius * 0.75 + 0.6) return c;
     }
@@ -95,20 +90,19 @@ export class Barrels {
   smash(c) {
     const hurt = Math.ceil(c.stack[0].hp);
     this.removeCol(c);
-    c.stack = [];
     return hurt;
   }
 
+  dropBarrel(b) {
+    this.group.remove(b.mesh, b.tag);
+    disposeLabel(b.tag);
+  }
+
   removeCol(c) {
-    for (const b of c.stack) {
-      this.group.remove(b.mesh, b.tag);
-      b.tag.material.map.dispose();
-      b.tag.material.dispose();
-    }
-    if (c.hpLabel) {
-      this.group.remove(c.hpLabel);
-      c.hpLabel.material.map.dispose();
-      c.hpLabel.material.dispose();
-    }
+    for (const b of c.stack) this.dropBarrel(b);
+    c.stack = [];
+    this.group.remove(c.hpLabel);
+    disposeLabel(c.hpLabel);
+    this.cols.splice(this.cols.indexOf(c), 1);
   }
 }

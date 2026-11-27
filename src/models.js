@@ -62,9 +62,13 @@ export function makeLabel(text, { bg = '#2f86ff', shade = '#1b56b0', fg = '#ffff
   return sprite;
 }
 
+export function disposeLabel(sprite) {
+  sprite.material.map.dispose();
+  sprite.material.dispose();
+}
+
 export function disposeTree(obj) {
   obj.traverse((o) => {
-    if (o.isSprite) { o.material.map?.dispose(); o.material.dispose(); }
-    else if (o.userData.owned) { o.geometry?.dispose(); o.material?.dispose(); }
+    if (o.userData.owned) { o.geometry?.dispose(); o.material?.dispose(); }
   });
 }

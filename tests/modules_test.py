@@ -53,7 +53,7 @@ async () => {
   barrels.update(1);
   ok(near(c.stack[0].y, 0.62), 'stack eases down to the base');
   ok(barrels.damage(c, 10).kind === 'mul', 'last barrel breaks');
-  ok(barrels.group.children.length === 0 && barrels.hitTest(3.5, -9, -11) === null, 'empty tower is gone');
+  ok(barrels.group.children.length === 0 && barrels.hitTest(3.5, -9, -11) === null && barrels.cols.length === 0, 'empty tower is gone');
   const squadAt = (x, z) => ({ x, z, radius: 1, count: 5 });
   ok(barrels.crashCheck(squadAt(3.5, -10)) === null, 'empty tower cannot be crashed into');
   barrels.load([tower]);
@@ -64,7 +64,7 @@ async () => {
   ok(barrels.smash(c2) === 2 && barrels.group.children.length === 0, 'smash removes the whole tower and hurts by its hp');
   barrels.clear();
   ok(barrels.cols.length === 0, 'clear empties the towers');
-  ok([...disposed.values()].every((n) => n >= 1), 'every label texture disposed');
+  ok(disposed.size === 6 && [...disposed.values()].every((n) => n === 1), 'every label texture disposed exactly once');
 
   // Bullets
   const bullets = new Bullets(scene);
@@ -145,7 +145,7 @@ async () => {
   ok(near(autopilotX(pilot, cols([{ hp: 2, kind: 'add', n: 2 }])), 3.15), 'autopilot heads for a tower ahead');
   ok(autopilotX(pilot, cols([{ hp: 2, kind: 'add', n: 2 }], 3.5, -3)) === -1.5, 'autopilot sidesteps before impact');
   ok(autopilotX(pilot, cols([{ hp: 2, kind: 'add', n: 2 }], 3.5, 5)) === 0, 'autopilot ignores towers behind');
-  ok(autopilotX(pilot, cols([])) === 0, 'autopilot holds the middle');
+  ok(autopilotX(pilot, { cols: [] }) === 0, 'autopilot holds the middle');
 
   // HUD pop-ups clean themselves up
   const hud = new Hud(new THREE.PerspectiveCamera());

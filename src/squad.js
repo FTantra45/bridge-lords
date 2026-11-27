@@ -1,6 +1,7 @@
 // The player's blue army: position, size and the formation drawn with one InstancedMesh.
 import * as THREE from 'three';
 import { instancedMesh, showInstances } from './instances.js';
+import { spiralSlot } from './formation.js';
 
 const MAX_DRAWN = 300;
 const SPACING = 0.44;
@@ -37,10 +38,10 @@ export class Squad {
     this.slots.length = n;
     const k = Math.min(1, dt * 8);
     for (let i = 0; i < n; i++) {
-      const r = SPACING * Math.sqrt(i), a = i * 2.39996;
+      const goal = spiralSlot(i, SPACING);
       const s = this.slots[i];
-      s.x += (Math.cos(a) * r - s.x) * k;
-      s.z += (Math.sin(a) * r * 0.85 - s.z) * k;
+      s.x += (goal.x - s.x) * k;
+      s.z += (goal.z * 0.85 - s.z) * k;
       const bob = moving ? Math.abs(Math.sin(t * 11 + i * 1.7)) * 0.12 : 0;
       dummy.position.set(this.x + s.x, bob, this.z + s.z);
       dummy.rotation.set(0, 0, moving ? Math.sin(t * 11 + i) * 0.06 : 0);

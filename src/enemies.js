@@ -1,6 +1,7 @@
 // Red enemy hordes: they run down the bridge at the player and trade 1:1 on contact.
 import * as THREE from 'three';
 import { instancedMesh, showInstances } from './instances.js';
+import { spiralSlot } from './formation.js';
 
 const MAX = 700;
 const SPACING = 0.55;
@@ -28,8 +29,7 @@ export class Enemies {
     const g = { x, z, active, alive: count };
     this.groups.push(g);
     for (let i = 0; i < count; i++) {
-      const r = SPACING * Math.sqrt(i), a = i * 2.39996;
-      const ox = Math.cos(a) * r, oz = Math.sin(a) * r;
+      const { x: ox, z: oz } = spiralSlot(i, SPACING);
       this.units.push({ g, ox, oz, x: x + ox, z: z + oz, hp, maxHp: hp, alive: true });
     }
   }

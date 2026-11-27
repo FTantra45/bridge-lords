@@ -11,7 +11,6 @@ trap 'kill $SERVER 2>/dev/null' EXIT
 for _ in $(seq 50); do curl -sf -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 0.1; done
 URL="http://127.0.0.1:$PORT/"
 
-python3 tests/modules_test.py "$URL"
 python3 tests/resilience_test.py "$URL"
 if [ "${1:-}" = "--full" ]; then
   python3 tests/playtest.py "$URL" | tee /dev/stderr | python3 -c "

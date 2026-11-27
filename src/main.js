@@ -1,7 +1,7 @@
 // Game loop: input, firing, collisions, rewards, win/lose and level flow.
 import * as THREE from 'three';
 import { createScene, buildWorld, destroyWorld, ROAD_HALF } from './scene.js';
-import { soldierGeometry } from './models.js';
+import { soldierGeometry, COLORS } from './models.js';
 import { Squad } from './squad.js';
 import { Enemies } from './enemies.js';
 import { Barrels } from './barrels.js';
@@ -79,13 +79,13 @@ function onBulletHit(b, z0, z1) {
   const e = enemies.hitTest(b.x, z0, z1);
   if (e) {
     e.hp -= b.dmg;
-    if (e.hp <= 0) { enemies.kill(e); chunks.burst(e.x, 0.7, e.z, 0xe0323c, 3); }
+    if (e.hp <= 0) { enemies.kill(e); chunks.burst(e.x, 0.7, e.z, COLORS.red, 3); }
     return true;
   }
   const c = barrels.hitTest(b.x, z0, z1);
   if (c) {
     const broken = barrels.damage(c, b.dmg);
-    if (broken) { chunks.burst(c.x, broken.y, c.z, 0xd0802f, 14); reward(broken); }
+    if (broken) { chunks.burst(c.x, broken.y, c.z, COLORS.wood, 14); reward(broken); }
     return true;
   }
   return false;
@@ -133,12 +133,12 @@ function step(dt, t) {
     const y = crash.stack[0].y;
     const hurt = barrels.smash(crash);
     squad.remove(hurt);
-    chunks.burst(crash.x, y, crash.z, 0xd0802f, 20);
+    chunks.burst(crash.x, y, crash.z, COLORS.wood, 20);
     hud.pop(crash.x, y + 1, crash.z, `-${hurt}`, 'bad');
   }
   enemies.update(dt, t, squad, (u) => {
     squad.remove(1);
-    chunks.burst(u.x, 0.6, u.z, 0x2f9bff, 2);
+    chunks.burst(u.x, 0.6, u.z, COLORS.blue, 2);
   });
   hud.setProgress(-squad.z / state.length);
   if (squad.count <= 0) end(false);

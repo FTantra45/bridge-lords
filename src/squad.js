@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { instancedMesh, showInstances } from './instances.js';
 import { spiralSlot } from './formation.js';
+import { COLORS } from './models.js';
 
 const MAX_DRAWN = 300;
 const SPACING = 0.44;
@@ -9,7 +10,7 @@ const dummy = new THREE.Object3D();
 
 export class Squad {
   constructor(scene, geometry) {
-    this.mesh = instancedMesh(scene, geometry, new THREE.MeshLambertMaterial({ vertexColors: true }), MAX_DRAWN, { color: 0x2f9bff, shadow: true });
+    this.mesh = instancedMesh(scene, geometry, new THREE.MeshLambertMaterial({ vertexColors: true }), MAX_DRAWN, { color: COLORS.blue, shadow: true });
     this.reset();
   }
 

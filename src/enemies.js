@@ -2,14 +2,15 @@
 import * as THREE from 'three';
 import { instancedMesh, showInstances } from './instances.js';
 import { spiralSlot } from './formation.js';
+import { COLORS } from './models.js';
 
 const MAX = 700;
 const SPACING = 0.55;
 const WAKE_DISTANCE = 30;
 const RUN_SPEED = 1.5;
 const dummy = new THREE.Object3D();
-const RED = new THREE.Color(0xe0323c);
-const ARMORED = new THREE.Color(0x8e1b2a);
+const RED = new THREE.Color(COLORS.red);
+const ARMORED = new THREE.Color(COLORS.armored);
 
 export class Enemies {
   constructor(scene, geometry) {

@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+// Team and material colours; hit particles reuse them so a burst matches what broke.
+export const COLORS = { blue: 0x2f9bff, red: 0xe0323c, armored: 0x8e1b2a, wood: 0xd0802f };
+
 function tint(geo, color) {
   const c = new THREE.Color(color);
   const n = geo.attributes.position.count;
@@ -25,7 +28,7 @@ export function soldierGeometry() {
 
 // Barrel lying on its side, lid facing the camera (+z).
 export function barrelGeometry() {
-  const body = tint(new THREE.CylinderGeometry(0.62, 0.62, 1.0, 16).rotateX(Math.PI / 2), 0xd0802f);
+  const body = tint(new THREE.CylinderGeometry(0.62, 0.62, 1.0, 16).rotateX(Math.PI / 2), COLORS.wood);
   const bandA = tint(new THREE.CylinderGeometry(0.645, 0.645, 0.09, 16).rotateX(Math.PI / 2).translate(0, 0, 0.3), 0x8a8a8a);
   const bandB = tint(new THREE.CylinderGeometry(0.645, 0.645, 0.09, 16).rotateX(Math.PI / 2).translate(0, 0, -0.3), 0x8a8a8a);
   const lid = tint(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 16).rotateX(Math.PI / 2).translate(0, 0, 0.5), 0xa65a1c);

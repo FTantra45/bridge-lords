@@ -11,8 +11,8 @@ export function autopilotX(squad, barrels) {
     if (!best || score > best.score) best = { c, score, ahead };
   }
   if (best) {
-    // Shoot from in front, then sidestep just before impact if the bottom barrel still stands.
-    if (best.ahead < squad.radius + 3 && best.c.stack[0].hp > 0) return best.c.x > 0 ? -1.5 : 1.5;
+    // Shoot from in front, then sidestep just before impact.
+    if (best.ahead < squad.radius + 3) return best.c.x > 0 ? -1.5 : 1.5;
     return best.c.x * 0.9;
   }
   return 0;

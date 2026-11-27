@@ -13,11 +13,15 @@ URL="http://127.0.0.1:$PORT/"
 
 python3 tests/resilience_test.py "$URL"
 if [ "${1:-}" = "--full" ]; then
-  python3 tests/playtest.py "$URL" | tee /dev/stderr | python3 -c "
+  # tee to a temp file, not /dev/stderr: reopening a redirected stderr file truncates the log written so far.
+  PLAY=$(mktemp)
+  python3 tests/playtest.py "$URL" | tee "$PLAY"
+  python3 -c "
 import sys, json
-r = [json.loads(l) for l in sys.stdin if l.startswith('{')]
+r = [json.loads(l) for l in open(sys.argv[1]) if l.startswith('{')]
 ok = len(r) == 5 and all(x['result'] == 'Victory!' and not x['errors'] for x in r)
 print('PLAYTEST ALL WON' if ok else 'PLAYTEST FAILED')
-sys.exit(0 if ok else 1)"
+sys.exit(0 if ok else 1)" "$PLAY"
+  rm -f "$PLAY"
 fi
 echo "ALL TESTS OK"

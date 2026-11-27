@@ -9,12 +9,12 @@ import { Bullets, Chunks } from './effects.js';
 import { Hud } from './hud.js';
 import { LEVELS, WEAPONS } from './levels.js';
 import { autopilotX } from './autopilot.js';
+import { readLevel, writeLevel } from './save.js';
 
 const SPEED = 6;
 const STREAM_AHEAD = 60;
 const MAX_SHOTS_PER_SEC = 60;
 const X_LIMIT = ROAD_HALF - 1.2;
-const SAVE_KEY = 'bridgelords.level'; // tests/playtest.py writes it to pick the level
 const AUTO = new URLSearchParams(location.search).has('auto');
 
 const { renderer, scene, camera, sun } = createScene(document.getElementById('game'));
@@ -26,7 +26,7 @@ const bullets = new Bullets(scene);
 const chunks = new Chunks(scene);
 const hud = new Hud(camera);
 
-const state = { phase: 'menu', level: +(localStorage.getItem(SAVE_KEY) || 1), world: null, dragged: false };
+const state = { phase: 'menu', level: readLevel(), world: null, dragged: false };
 
 function loadLevel(n) {
   const def = LEVELS[(n - 1) % LEVELS.length];
@@ -95,7 +95,7 @@ function end(won) {
   if (won) {
     const next = state.level + 1;
     const loop = state.level % LEVELS.length === 0;
-    localStorage.setItem(SAVE_KEY, String(next));
+    writeLevel(next);
     hud.menu('Victory!', `${squad.count} soldiers made it across.${loop ? ` All ${LEVELS.length} bridges cleared!` : ''}`, 'Next level', () => {
       state.level = next; loadLevel(next); start();
     });

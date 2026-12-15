@@ -1,0 +1,7 @@
+# sec-baseline: managed by ~/bin/sec-baseline (re-run it to update). Delete this line to keep hand edits.
+# Secret-scan settings. The default gitleaks rules apply; the paths below are known test fixtures
+# and examples with fake keys. Add a path only after checking the value is not a real key.
+[extend]
+useDefault = true
+
+# no fixture paths yet: add an [[allowlists]] block with paths = [...] when needed

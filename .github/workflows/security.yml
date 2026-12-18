@@ -1,0 +1,68 @@
+# sec-baseline: managed by ~/bin/sec-baseline (re-run it to update). Delete this line to keep hand edits.
+name: security
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+  schedule:
+    - cron: "23 2 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  semgrep:
+    name: Semgrep code scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check semgrep==1.189.0
+      - name: Scan (a pull request fails on NEW high findings; pushes and the weekly run list everything)
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          CFG="--config p/owasp-top-ten --config p/secrets --config p/javascript --config p/nodejs --config p/python"
+          if [ "$EVENT" = "pull_request" ]; then
+            semgrep scan --metrics=off --error --severity ERROR --baseline-commit "$BASE_SHA" $CFG
+          else
+            semgrep scan --metrics=off --severity ERROR --severity WARNING $CFG
+          fi
+  gitleaks:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks 8.30.1 (checksum checked)
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/gl.tgz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gl.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gl.tgz" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan the new commits (weekly run scans the current files)
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          GL="$RUNNER_TEMP/gitleaks"
+          case "$EVENT" in
+            pull_request) "$GL" git --redact --no-banner --log-opts="$BASE_SHA..$HEAD_SHA" . ;;
+            push) if echo "$BEFORE" | grep -qE "^0*$"; then RANGE="-1"; else RANGE="$BEFORE..$SHA"; fi
+                  "$GL" git --redact --no-banner --log-opts="$RANGE" . ;;
+            *) "$GL" dir --redact --no-banner . ;;
+          esac

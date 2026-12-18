@@ -1,0 +1,11 @@
+# sec-baseline: managed by ~/bin/sec-baseline (re-run it to update). Delete this line to keep hand edits.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ["/"]
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
